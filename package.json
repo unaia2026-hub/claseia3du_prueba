@@ -1,0 +1,15 @@
+{
+  "name": "rtx2080ti-3d-explorer",
+  "version": "1.0.0",
+  "description": "Explorador 3D interactivo y procedural de la arquitectura interna de la NVIDIA RTX 2080 Ti Founders Edition.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "ws": "^8.17.0"
+  },
+  "author": "Antigravity",
+  "license": "MIT"
+}

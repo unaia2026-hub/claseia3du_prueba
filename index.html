@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RTX 2080 Ti: 3D Architecture Explorer</title>
+  
+  <!-- Optimización SEO -->
+  <meta name="description" content="Explorador interactivo en 3D del interior de la tarjeta gráfica NVIDIA RTX 2080 Ti Founders Edition. Recreado proceduralmente con Three.js, shaders personalizados y post-procesamiento HDR con bloom.">
+  <meta name="keywords" content="NVIDIA, RTX 2080 Ti, Turing, Three.js, WebGL, 3D, Shaders, Raytracing, DLSS, Tensor Cores, CUDA, Deep Learning">
+  <meta name="author" content="Antigravity">
+  
+  <!-- Estilos principales -->
+  <link rel="stylesheet" href="public/css/style.css">
+  
+  <!-- Favicon Cyberpunk Genérico -->
+  <link rel="icon" type="image/png" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>">
+</head>
+<body>
+
+  <!-- Escáner y Viñeta Tácticos de Fondo (Estilo HUD) -->
+  <div id="hud-vignette"></div>
+  <div id="hud-lines"></div>
+
+  <!-- Contenedor del Canvas 3D de Three.js -->
+  <div id="canvas-container"></div>
+  
+  <!-- Tooltip Flotante 3D al Hover de Componentes -->
+  <div id="float-label" class="interactive-label">Componente</div>
+
+  <!-- Capa de Interfaz de Usuario Táctica (Glassmorphism Overlay) -->
+  <div id="ui-overlay">
+    
+    <!-- CABECERA (Header) -->
+    <header class="interactive-ui">
+      <h1>RTX 2080 Ti <span>FOUNDERS EDITION</span></h1>
+    </header>
+    
+    <!-- MONITOR DE RENDIMIENTO (Stats Panel - Top Right) -->
+    <section id="stats-panel" class="glass-panel interactive-ui" id="stats-panel-id">
+      <div class="stat-item">
+        <span class="stat-label">RENDIMIENTO</span>
+        <span id="fps-value" class="stat-val">-- FPS</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">POLÍGONOS</span>
+        <span id="tris-value" class="stat-val">--</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">MEMORIA VRAM</span>
+        <span id="memory-value" class="stat-val">-- GB</span>
+      </div>
+    </section>
+    
+    <!-- PANEL DE ESPECIFICACIONES TÉCNICAS (Left Panel) -->
+    <aside id="left-panel" class="glass-panel interactive-ui">
+      <div class="panel-header">
+        <div class="icon"></div>
+        <h2>ARQUITECTURA INTERNA</h2>
+      </div>
+      
+      <div class="spec-scroll">
+        <!-- Ficha de Componente Dinámico (Raycasting Hover) -->
+        <div id="spec-details-card">
+          <h3 id="spec-name">Pasa el cursor</h3>
+          <span id="spec-category" style="font-family:var(--font-mono); font-size:10px; color:var(--cyan); background:rgba(0,217,255,0.08); padding:2px 6px; border-radius:3px; display:inline-block; margin-bottom:8px;">SELECCIONADOR</span>
+          <p id="spec-desc">Explora el interior tridimensional de la GPU Turing. Pasa el puntero sobre cualquier pieza física (PCB, silicio GPU, condensadores, memorias VRAM, aletas o ventiladores) para analizar sus especificaciones de ingeniería en tiempo real.</p>
+          <table style="width:100%; border-collapse:collapse; margin-top:12px;">
+            <tbody id="spec-tech-table">
+              <!-- Cargado dinámicamente -->
+            </tbody>
+          </table>
+        </div>
+        
+        <!-- Ficha de Specs Fijas de la RTX 2080 Ti -->
+        <div class="fixed-specs">
+          <div style="font-family:var(--font-title); font-size:12px; color:#fff; border-bottom:1px solid rgba(255,255,255,0.06); padding-bottom:5px; margin-bottom:8px; text-transform:uppercase;">Especificaciones de Fábrica</div>
+          
+          <div class="spec-row">
+            <span class="spec-label">Litografía</span>
+            <span class="spec-value">TSMC 12nm FFN</span>
+          </div>
+          <div class="spec-row">
+            <span class="spec-label">Núcleos CUDA</span>
+            <span class="spec-value">4352 en 68 SMs</span>
+          </div>
+          <div class="spec-row">
+            <span class="spec-label">RT Cores</span>
+            <span class="spec-value">68 Cores Acelerados</span>
+          </div>
+          <div class="spec-row">
+            <span class="spec-label">Tensor Cores</span>
+            <span class="spec-value">544 Cores IA</span>
+          </div>
+          <div class="spec-row">
+            <span class="spec-label">Memoria VRAM</span>
+            <span class="spec-value">11 GB GDDR6</span>
+          </div>
+          <div class="spec-row">
+            <span class="spec-label">Bus de Datos</span>
+            <span class="spec-value">352 bits @ 14 Gbps</span>
+          </div>
+          <div class="spec-row">
+            <span class="spec-label">Ancho de Banda</span>
+            <span class="spec-value">616.4 GB/s</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+    
+    <!-- PANEL DE DEEP LEARNING Y DLSS (Right Panel) -->
+    <aside id="right-panel" class="glass-panel interactive-ui">
+      <div class="panel-header">
+        <div class="icon" style="background-color:var(--purple); box-shadow:0 0 8px var(--purple);"></div>
+        <h2>DEEP LEARNING / DLSS</h2>
+      </div>
+      
+      <!-- Selector de pestañas internas -->
+      <div class="dlss-tab-container">
+        <button class="tab-btn active" data-tab="neural">Inferencia IA</button>
+        <button class="tab-btn" data-tab="comparative">Comparativa</button>
+      </div>
+      
+      <!-- PESTAÑA 1: INFERENCIA NEURONAL -->
+      <div id="neural-tab" class="tab-content active">
+        <!-- Canvas del Grafo de Red Neuronal -->
+        <div class="canvas-wrapper">
+          <canvas id="neural-canvas"></canvas>
+        </div>
+        
+        <!-- Control de Inferencia -->
+        <div class="dlss-slider-group">
+          <div class="slider-header">
+            <span>VELOCIDAD DE INFERENCIA</span>
+            <span class="slider-val">1.0x</span>
+          </div>
+          <input type="range" id="inference-speed" class="cyber-slider" min="0.2" max="3.0" step="0.1" value="1.0">
+        </div>
+        
+        <!-- Matriz de Tensor Cores en Computación -->
+        <div class="tensor-cores-panel">
+          <div class="tensor-title">
+            <span>544 TENSOR CORES</span>
+            <span style="font-family:var(--font-mono); font-size:10px; color:#888;">MATMUL FP16</span>
+          </div>
+          <p class="tensor-desc">Multiplicadores matriciales ultra-rápidos en paralelo acelerando redes neuronales convolucionales para reconstrucción sub-pixel en tiempo real.</p>
+          <div class="tensor-grid">
+            <!-- 144 puntos interactivos en grilla creados en bucle -->
+            <script>
+              const grid = document.currentScript.parentElement.querySelector('.tensor-grid');
+              for (let i = 0; i < 144; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'tensor-dot';
+                grid.appendChild(dot);
+              }
+            </script>
+          </div>
+        </div>
+      </div>
+      
+      <!-- PESTAÑA 2: COMPARACIÓN DE RENDER TAA vs DLSS -->
+      <div id="comparative-tab" class="tab-content">
+        <!-- Canvas Comparativo Octaedro -->
+        <div class="comparative-view">
+          <canvas id="comp-canvas"></canvas>
+        </div>
+        
+        <!-- Controles deslizantes de comparación -->
+        <div class="comp-slider-ui">
+          <div class="slider-header">
+            <span>DIVISIÓN DE PANTALLA (COMPARADOR)</span>
+          </div>
+          <input type="range" id="comp-slider" class="cyber-slider" min="5" max="95" value="50" style="background:#4c1d95;">
+          
+          <div style="background:rgba(5,5,8,0.7); padding:10px; border:1px solid rgba(191,70,255,0.15); border-radius:6px; font-size:11px; line-height:1.4; color:#94a3b8; margin-top:8px;">
+            <strong style="color:#fff; display:block; margin-bottom:4px;">¿Cómo funciona DLSS?</strong>
+            1. <strong>TAA Nativo:</strong> Utiliza acumulaciones de cuadros pasados que inducen vibración y desenfoque severo (*ghosting*) al haber movimientos rápidos.<br><br>
+            2. <strong>DLSS AI:</strong> El modelo auto-entrenado de supercomputación analiza motion vectors + frames anteriores a nivel sub-píxel y sintetiza una imagen final nítida de resolución 4K a partir de una renderización nativa de 1080p, duplicando la tasa de cuadros por segundo.
+          </div>
+        </div>
+      </div>
+    </aside>
+    
+    <!-- PANEL DE CONTROLES INFERIOR (Bottom Panel) -->
+    <footer id="bottom-panel" class="glass-panel interactive-ui">
+      
+      <!-- Selector de Modo de Visualización -->
+      <div class="view-modes-group">
+        <button class="mode-btn active normal" data-mode="normal">NORMAL</button>
+        <button class="mode-btn rt" data-mode="rt">RAYTRACING</button>
+        <button class="mode-btn wireframe" data-mode="wireframe">WIREFRAME</button>
+      </div>
+      
+      <!-- Desensamblado Explotado de la GPU -->
+      <div class="exploded-controls">
+        <span class="exploded-label">VISTA EXPLOTADA</span>
+        <div class="exploded-slider-wrapper">
+          <input type="range" id="explode-slider" class="exploded-slider" min="0" max="100" value="0">
+        </div>
+        <button id="auto-explode-btn" class="action-btn">DESENSAMBLAR</button>
+      </div>
+      
+      <!-- Velocidad de los Ventiladores -->
+      <div class="fan-controls">
+        <div class="fan-icon"></div>
+        <span class="exploded-label" style="margin-left: 5px;">VENTILADORES</span>
+        <div class="exploded-slider-wrapper" style="width:120px;">
+          <input type="range" id="fan-speed" class="exploded-slider" min="0" max="100" value="50" style="background:rgba(0, 217, 255, 0.1);">
+        </div>
+      </div>
+      
+    </footer>
+    
+  </div>
+
+  <!-- Alerta de incompatibilidad móvil -->
+  <div id="mobile-warning">
+    <h2>PANTALLA PEQUEÑA DETECTADA</h2>
+    <p>Para apreciar la arquitectura 3D procedimental y los shaders PBR de alta fidelidad, recomendamos ver este laboratorio interactivo en una pantalla de escritorio (Tablet o PC).</p>
+    <button class="action-btn" style="margin-top: 15px;" onclick="document.getElementById('mobile-warning').style.display='none'">CONTINUAR DE TODOS MODOS</button>
+  </div>
+
+  <!-- Script para detectar móvil inicialmente -->
+  <script>
+    if (window.innerWidth < 800) {
+      document.getElementById('mobile-warning').style.display = 'flex';
+    }
+  </script>
+
+  <!-- ==================== DEPENDENCIAS THREE.JS (CDN) ==================== -->
+  <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
+  <script src="https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  
+  <!-- Dependencias de Post-procesamiento Composer -->
+  <script src="https://unpkg.com/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+  <script src="https://unpkg.com/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+  <script src="https://unpkg.com/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+  <script src="https://unpkg.com/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+  
+  <!-- Dependencias de Bloom (Luminosity & UnrealBloomPass) -->
+  <script src="https://unpkg.com/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+  <script src="https://unpkg.com/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+
+  <!-- ==================== CÓDIGO DE LA APLICACIÓN ==================== -->
+  <script src="public/js/shaders.js"></script>
+  <script src="public/js/gpu-model.js"></script>
+  <script src="public/js/dlss-viz.js"></script>
+  <script src="public/js/app.js"></script>
+
+</body>
+</html>
